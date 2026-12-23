@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Globe-trotteur</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Globe-trotteur"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#05070d">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:#05070d radial-gradient(90vw 60vh at 50% 105%,#1e5fa8,#05070d);color:#f5f5f7;font:17px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+img{width:112px;height:112px;border-radius:26px}h1{margin:4px 0 0;font-size:32px;letter-spacing:-.02em}p{margin:0;max-width:34ch;color:#c9ccd4}ol{margin:0;padding-left:1.3em;text-align:left;max-width:34ch;display:grid;gap:8px}
+button{font:inherit;font-weight:600;min-height:50px;padding:10px 24px;border:0;border-radius:14px;background:#0071eb;color:#fff}button.b{background:#ffffff24}[hidden]{display:none!important}
+#jauge{width:min(300px,80vw);height:10px;border-radius:5px;background:#ffffff26;overflow:hidden}#jauge i{display:block;height:100%;width:0;background:#5fb0f5}.err{color:#ffab8e}
+</style></head><body>
+<img src="icone-192.png" alt=""><h1>Globe-trotteur</h1>
+<p id="t">Un instant…</p>
+<ol id="pas" hidden><li>Touche le bouton Partager de Safari.</li><li>Choisis « Sur l'écran d'accueil », puis Ajouter.</li><li>Ouvre le jeu depuis sa nouvelle icône : c'est là qu'il se télécharge.</li></ol>
+<div id="jauge" hidden><i></i></div>
+<button id="go" hidden></button>
+<script src="installe.js"></script>
+<script>
+const $ = i => document.getElementById(i), MO = n => Math.round(n / 1e6) + ' Mo'; let v;
+const dit = (t, err) => { $('t').textContent = t; $('t').className = err ? 'err' : ''; };
+const bouton = (t, f, b) => { $('go').textContent = t; $('go').className = b ? 'b' : ''; $('go').onclick = f; $('go').hidden = false; };
+async function installe() {
+  $('pas').hidden = $('go').hidden = true; $('jauge').hidden = false; dit('Téléchargement du jeu. Garde cette page ouverte.'); let veille = null; try { veille = await navigator.wakeLock.request('screen'); } catch (e) {}
+  try {
+    await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; try { await navigator.storage.persist(); } catch (e) {}
+    await Installe.lance(v, k => { $('jauge').firstElementChild.style.width = k * 100 + '%'; dit(`Téléchargement du jeu : ${Math.round(k * 100)} %. Garde cette page ouverte.`); });
+    const sw = (await navigator.serviceWorker.getRegistration()).active; sw && sw.postMessage('relire'); dit('C\'est prêt, le jeu marche maintenant sans réseau.'); $('jauge').hidden = true; bouton('Jouer', () => location.replace('./'));
+  } catch (e) { console.error(e); $('jauge').hidden = true; dit(e && e.name === 'QuotaExceededError' ? 'Il n\'y a pas assez de place sur l\'appareil. Libère environ 150 Mo, puis réessaie.' : 'Le téléchargement s\'est interrompu. Ce qui est déjà reçu est gardé.', true); bouton('Reprendre', installe); }
+  finally { try { veille && veille.release(); } catch (e) {} }
+}
+(async () => {
+  if (!('serviceWorker' in navigator) || !window.caches || !window.DecompressionStream) return dit('Ouvre cette page dans Safari, à jour et hors navigation privée, pour installer le jeu.', true);
+  try { if (await Installe.active()) { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!sessionStorage.essai) { sessionStorage.essai = 1; return location.replace('./'); } } } catch (e) {}
+  try { v = await Installe.distante(); } catch (e) { dit('Il faut du réseau pour cette première installation.', true); return bouton('Réessayer', () => location.reload()); }
+  const poids = MO(v.paquets.reduce((s, p) => s + p.octets, 0)), appli = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, iphone = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  if (iphone && !appli) { dit('Pour y jouer sans réseau, installe-le sur ton écran d\'accueil.'); $('pas').hidden = false; return bouton('Jouer ici sans installer l\'icône', installe, true); }
+  dit(`Le jeu va se télécharger une fois (${poids}), puis il marchera sans réseau.`); bouton('Télécharger le jeu', installe);
+})();
+</script></body></html>
