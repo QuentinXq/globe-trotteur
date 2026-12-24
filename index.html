@@ -14,32 +14,37 @@ button{font:inherit;font-weight:600;min-height:50px;padding:10px 24px;border:0;b
 #jauge{width:min(300px,80vw);height:10px;border-radius:5px;background:#ffffff26;overflow:hidden}#jauge i{display:block;height:100%;width:0;background:#5fb0f5}.err{color:#ffab8e}
 </style></head><body>
 <img src="icone-192.png" alt=""><h1>Globe-trotteur</h1>
-<p id="t">Un instant…</p>
+<p id="t"></p>
 <ol id="pas" hidden><li>Touche le bouton Partager de Safari.</li><li>Choisis « Sur l'écran d'accueil », puis Ajouter.</li><li>Ouvre le jeu depuis sa nouvelle icône : c'est là qu'il se télécharge.</li></ol>
 <div id="jauge" hidden><i></i></div>
 <button id="go" hidden></button>
+<script>
+const EN = (() => { let l; try { l = localStorage.getItem('globe-langue'); } catch (e) {} return l === 'en' || l !== 'fr' && !/^fr/i.test(navigator.language || 'fr'); })(), L = (fr, en) => EN ? en : fr;
+document.documentElement.lang = EN ? 'en' : 'fr'; document.getElementById('t').textContent = L('Un instant…', 'One moment…');
+if (EN) ['Tap Safari\'s Share button.', 'Choose “Add to Home Screen”, then Add.', 'Open the game from its new icon: that\'s where it downloads.'].forEach((t, i) => { document.querySelectorAll('#pas li')[i].textContent = t; });
+</script>
 <script src="installe.js"></script>
 <script>
-const $ = i => document.getElementById(i), MO = n => Math.round(n / 1e6) + ' Mo'; let v;
+const $ = i => document.getElementById(i), MO = n => Math.round(n / 1e6) + L(' Mo', ' MB'); let v;
 // le lien d'un défi reçu suit le joueur jusque dans le jeu
 const relance = () => location.hash ? location.reload() : location.replace('./');
 const dit = (t, err) => { $('t').textContent = t; $('t').className = err ? 'err' : ''; };
 const bouton = (t, f, b) => { $('go').textContent = t; $('go').className = b ? 'b' : ''; $('go').onclick = f; $('go').hidden = false; };
 async function installe() {
-  $('pas').hidden = $('go').hidden = true; $('jauge').hidden = false; dit('Téléchargement du jeu. Garde cette page ouverte.'); let veille = null; try { veille = await navigator.wakeLock.request('screen'); } catch (e) {}
+  $('pas').hidden = $('go').hidden = true; $('jauge').hidden = false; dit(L('Téléchargement du jeu. Garde cette page ouverte.', 'Downloading the game. Keep this page open.')); let veille = null; try { veille = await navigator.wakeLock.request('screen'); } catch (e) {}
   try {
     await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; try { await navigator.storage.persist(); } catch (e) {}
-    await Installe.lance(v, k => { $('jauge').firstElementChild.style.width = k * 100 + '%'; dit(`Téléchargement du jeu : ${Math.round(k * 100)} %. Garde cette page ouverte.`); });
-    const sw = (await navigator.serviceWorker.getRegistration()).active; sw && sw.postMessage('relire'); dit('C\'est prêt, le jeu marche maintenant sans réseau.'); $('jauge').hidden = true; bouton('Jouer', () => relance());
-  } catch (e) { console.error(e); $('jauge').hidden = true; dit(e && e.name === 'QuotaExceededError' ? 'Il n\'y a pas assez de place sur l\'appareil. Libère environ 150 Mo, puis réessaie.' : 'Le téléchargement s\'est interrompu. Ce qui est déjà reçu est gardé.', true); bouton('Reprendre', installe); }
+    await Installe.lance(v, k => { $('jauge').firstElementChild.style.width = k * 100 + '%'; dit(L(`Téléchargement du jeu : ${Math.round(k * 100)} %. Garde cette page ouverte.`, `Downloading the game: ${Math.round(k * 100)}%. Keep this page open.`)); });
+    const sw = (await navigator.serviceWorker.getRegistration()).active; sw && sw.postMessage('relire'); dit(L('C\'est prêt, le jeu marche maintenant sans réseau.', 'Ready! The game now works offline.')); $('jauge').hidden = true; bouton(L('Jouer', 'Play'), () => relance());
+  } catch (e) { console.error(e); $('jauge').hidden = true; dit(e && e.name === 'QuotaExceededError' ? L('Il n\'y a pas assez de place sur l\'appareil. Libère environ 150 Mo, puis réessaie.', 'There isn\'t enough space on this device. Free up about 150 MB, then try again.') : L('Le téléchargement s\'est interrompu. Ce qui est déjà reçu est gardé.', 'The download was interrupted. What was already received is kept.'), true); bouton(L('Reprendre', 'Resume'), installe); }
   finally { try { veille && veille.release(); } catch (e) {} }
 }
 (async () => {
-  if (!('serviceWorker' in navigator) || !window.caches || !window.DecompressionStream) return dit('Ouvre cette page dans Safari, à jour et hors navigation privée, pour installer le jeu.', true);
+  if (!('serviceWorker' in navigator) || !window.caches || !window.DecompressionStream) return dit(L('Ouvre cette page dans Safari, à jour et hors navigation privée, pour installer le jeu.', 'Open this page in an up-to-date Safari, outside private browsing, to install the game.'), true);
   try { if (await Installe.active()) { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!sessionStorage.essai) { sessionStorage.essai = 1; return relance(); } } } catch (e) {}
-  try { v = await Installe.distante(); } catch (e) { dit('Il faut du réseau pour cette première installation.', true); return bouton('Réessayer', () => location.reload()); }
+  try { v = await Installe.distante(); } catch (e) { dit(L('Il faut du réseau pour cette première installation.', 'You need a connection for this first install.'), true); return bouton(L('Réessayer', 'Try again'), () => location.reload()); }
   const poids = MO(v.paquets.reduce((s, p) => s + p.octets, 0)), appli = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, iphone = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-  if (iphone && !appli) { dit('Pour y jouer sans réseau, installe-le sur ton écran d\'accueil.'); $('pas').hidden = false; return bouton('Jouer ici sans installer l\'icône', installe, true); }
-  dit(`Le jeu va se télécharger une fois (${poids}), puis il marchera sans réseau.`); bouton('Télécharger le jeu', installe);
+  if (iphone && !appli) { dit(L('Pour y jouer sans réseau, installe-le sur ton écran d\'accueil.', 'To play offline, add it to your Home Screen.')); $('pas').hidden = false; return bouton(L('Jouer ici sans installer l\'icône', 'Play here without adding the icon'), installe, true); }
+  dit(L(`Le jeu va se télécharger une fois (${poids}), puis il marchera sans réseau.`, `The game downloads once (${poids}), then works offline.`)); bouton(L('Télécharger le jeu', 'Download the game'), installe);
 })();
 </script></body></html>
