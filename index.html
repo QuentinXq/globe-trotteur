@@ -5,7 +5,9 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone-180.png"><link rel="icon" href="icone-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Globe-trotteur"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#05070d">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
+:root{color-scheme:dark}*{box-sizing:border-box}html{height:100%;background:#05070d}
+/* iOS 26 : une appli installée perd la hauteur de la barre d'état tant que la page est plus courte que l'écran */
+@media(display-mode:standalone){html{min-height:min(100lvh,calc(100% + env(safe-area-inset-top,0px)))}}
 body{margin:0;min-height:100vh;min-height:100dvh;background:#05070d radial-gradient(90vw 60vh at 50% 105%,#1e5fa8,#05070d);color:#f5f5f7;font:17px/1.45 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;display:grid;align-content:center;justify-items:center;gap:14px;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
 img{width:112px;height:112px;border-radius:26px}h1{margin:4px 0 0;font-size:32px;letter-spacing:-.02em}p{margin:0;max-width:34ch;color:#c9ccd4}ol{margin:0;padding-left:1.3em;text-align:left;max-width:34ch;display:grid;gap:8px}
 button{font:inherit;font-weight:600;min-height:50px;padding:10px 24px;border:0;border-radius:14px;background:#0071eb;color:#fff}button.b{background:#ffffff24}[hidden]{display:none!important}
