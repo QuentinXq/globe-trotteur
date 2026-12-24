@@ -21,6 +21,8 @@ button{font:inherit;font-weight:600;min-height:50px;padding:10px 24px;border:0;b
 <script src="installe.js"></script>
 <script>
 const $ = i => document.getElementById(i), MO = n => Math.round(n / 1e6) + ' Mo'; let v;
+// le lien d'un défi reçu suit le joueur jusque dans le jeu
+const relance = () => location.hash ? location.reload() : location.replace('./');
 const dit = (t, err) => { $('t').textContent = t; $('t').className = err ? 'err' : ''; };
 const bouton = (t, f, b) => { $('go').textContent = t; $('go').className = b ? 'b' : ''; $('go').onclick = f; $('go').hidden = false; };
 async function installe() {
@@ -28,13 +30,13 @@ async function installe() {
   try {
     await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; try { await navigator.storage.persist(); } catch (e) {}
     await Installe.lance(v, k => { $('jauge').firstElementChild.style.width = k * 100 + '%'; dit(`Téléchargement du jeu : ${Math.round(k * 100)} %. Garde cette page ouverte.`); });
-    const sw = (await navigator.serviceWorker.getRegistration()).active; sw && sw.postMessage('relire'); dit('C\'est prêt, le jeu marche maintenant sans réseau.'); $('jauge').hidden = true; bouton('Jouer', () => location.replace('./'));
+    const sw = (await navigator.serviceWorker.getRegistration()).active; sw && sw.postMessage('relire'); dit('C\'est prêt, le jeu marche maintenant sans réseau.'); $('jauge').hidden = true; bouton('Jouer', () => relance());
   } catch (e) { console.error(e); $('jauge').hidden = true; dit(e && e.name === 'QuotaExceededError' ? 'Il n\'y a pas assez de place sur l\'appareil. Libère environ 150 Mo, puis réessaie.' : 'Le téléchargement s\'est interrompu. Ce qui est déjà reçu est gardé.', true); bouton('Reprendre', installe); }
   finally { try { veille && veille.release(); } catch (e) {} }
 }
 (async () => {
   if (!('serviceWorker' in navigator) || !window.caches || !window.DecompressionStream) return dit('Ouvre cette page dans Safari, à jour et hors navigation privée, pour installer le jeu.', true);
-  try { if (await Installe.active()) { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!sessionStorage.essai) { sessionStorage.essai = 1; return location.replace('./'); } } } catch (e) {}
+  try { if (await Installe.active()) { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; if (!sessionStorage.essai) { sessionStorage.essai = 1; return relance(); } } } catch (e) {}
   try { v = await Installe.distante(); } catch (e) { dit('Il faut du réseau pour cette première installation.', true); return bouton('Réessayer', () => location.reload()); }
   const poids = MO(v.paquets.reduce((s, p) => s + p.octets, 0)), appli = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches, iphone = /iPhone|iPad/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
   if (iphone && !appli) { dit('Pour y jouer sans réseau, installe-le sur ton écran d\'accueil.'); $('pas').hidden = false; return bouton('Jouer ici sans installer l\'icône', installe, true); }
